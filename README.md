@@ -20,20 +20,15 @@ Anchor/
 ├── package.json               # Dependencies and scripts
 ├── tsconfig.json              # TypeScript configuration
 ├── build.config.js            # Build configuration (esbuild)
-├── src/
-│   ├── background.ts          # Service worker (core logic)
-│   ├── popup.html             # Popup HTML container
-│   ├── popup.tsx              # React popup UI
-│   ├── types.ts               # TypeScript type definitions
-│   ├── config/
-│   │   ├── domains.ts         # Productive/unproductive domain lists
-│   │   └── api.ts             # API configuration
-│   ├── utils/
-│   │   ├── domain.ts          # Domain extraction utilities
-│   │   └── time.ts            # Time formatting utilities
-│   └── api/
-│       └── client.ts          # Backend API client
-└── public/                    # Build output (load this in Chrome)
+├── src/                       # Extension + popup UI
+├── public/                    # Build output (load this in Chrome)
+└── ml/                        # ML pipeline (data, models, training, inference)
+    ├── data/                  # Synthetic generator, feature engineering, CSV
+    ├── models/                # Classifier, LSTM forecaster, anomaly AE
+    ├── training/              # Training scripts + hyperparameters
+    ├── inference/             # FastAPI server + utils
+    ├── evaluation/            # Metrics + plots
+    └── checkpoints/           # Saved weights (gitignored)
 ```
 
 ## Setup
@@ -53,6 +48,51 @@ Anchor/
    - Enable "Developer mode"
    - Click "Load unpacked"
    - Select the `public/` directory
+
+## ML/AI Components
+
+These live under `ml/` and provide productivity classification, time-series forecasting, and anomaly detection.
+
+### ML Setup
+```bash
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+pip install -r ml/requirements.txt
+```
+
+### Generate synthetic data
+```bash
+python ml/data/synthetic_generator.py
+# writes ml/data/labeled_sessions.csv
+```
+
+### Train models
+```bash
+python ml/training/train_classifier.py    # saves to ml/checkpoints/classifier_best.pth
+python ml/training/train_lstm.py          # saves to ml/checkpoints/lstm_best.pth
+python ml/training/train_anomaly.py       # saves to ml/checkpoints/anomaly_best.pth
+```
+
+### Run inference API (FastAPI)
+```bash
+python ml/inference/serve.py  # http://localhost:8000
+```
+Endpoints:
+- `POST /predict/productivity` → `{is_productive, confidence, inference_time_ms}`
+- `POST /predict/forecast` → `{next_day_productivity, optimal_hours}`
+- `POST /detect/anomaly` → `{anomaly_score, is_anomaly}`
+- `GET /health`
+
+### Evaluation & plots
+```bash
+python ml/evaluation/metrics.py
+python ml/evaluation/visualizations.py    # saves plots to ml/evaluation/plots/
+```
+
+### Tests
+```bash
+pytest ml/tests
+```
 
 ## Running via Docker (frontend + backend)
 
